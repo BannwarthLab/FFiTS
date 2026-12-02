@@ -1,0 +1,5 @@
+# Hessians, WBOs and singlepoints with g-xTB instead of GFN2-xTB.
+# The xtb binary must support --gxtb; ALPB solvation cannot be combined with it.
+[system]
+use_gxtb = true
+xtb_path = "/path/to/xtb-with-gxtb/bin/xtb"

@@ -1,8 +1,12 @@
+# NOTE: scripts/update_coverage_badge.py reads the Python versions from
+# .matrix below with yaml.safe_load, so this file must not use custom tags
+# such as !reference (use YAML anchors instead).
+
 stages:
-  - build
-  - test
-  - docs-build
-  - docs-deploy
+  - build-container
+  - main-testing
+  - documentation-build
+  - documentation-deploy
 
 # ---------------------------------------------------------------------------
 # Matrix: OS x Compiler x Python
@@ -18,9 +22,6 @@ stages:
           # - "intel2023.2.0"
           # - "intel2025.3.0"
         PYTHON:
-          # - "python3.9"
-          # - "python3.10"
-          # - "python3.11"
           - "python3.12"
           - "python3.13"
           - "python3.14"
@@ -29,12 +30,31 @@ stages:
   CONTAINER_NAME: "${OS}-${COMPILER}-${PYTHON}"
   APPTAINER_RECIPE: "${OS}-${COMPILER}-${PYTHON}.def"
   APPTAINER_RECIPE_GENERATE_CMD: "python3 .gitlab/generate_recipe.py ${CONTAINER_NAME}"
+  APPTAINER_EXEC_ARGS: "--bind $CI_PROJECT_DIR:$CI_PROJECT_DIR"
+  APPTAINER_BIND: "$CI_PROJECT_DIR:$CI_PROJECT_DIR"
+
+.pre_install: &pre_install
+  - set -e
+  - export PYTHONPATH="$CI_PROJECT_DIR:$PYTHONPATH"
+  # pip falls back to --user installs into $HOME/.local, which persists across
+  # jobs and is shared by all Python versions. The per-version site-packages
+  # are separate, but console scripts in .local/bin are not: their shebang is
+  # whichever interpreter installed them last (e.g. pytest -> python3.12 in the
+  # 3.13 container). Use a separate user base per Python version and call the
+  # tools via "python -m" so the container's interpreter is always used.
+  - export PYTHONUSERBASE="$HOME/.local/${PYTHON}"
+  - export PATH="$PYTHONUSERBASE/bin:$PATH"
+  # The runner host's locale (LANG/LC_*) leaks into the container, which has no
+  # langpacks installed; sphinx calls setlocale(LC_ALL, "") and aborts with
+  # "unsupported locale setting". C.UTF-8 is built into glibc, always present.
+  - export LANG=C.UTF-8 LC_ALL=C.UTF-8
+  - python --version
 
 # ---------------------------------------------------------------------------
-# Build stage: build one .sif container per matrix combination
+# Build: one Apptainer container per matrix combination
 # ---------------------------------------------------------------------------
 build-containers:
-  stage: build
+  stage: build-container
   <<: *matrix
   variables:
     <<: *container_vars
@@ -47,43 +67,66 @@ build-containers:
     - shell
 
 # ---------------------------------------------------------------------------
-# Test stage: run the matrix inside each container via pytest
+# Testing: full test suite with coverage in every container
 # ---------------------------------------------------------------------------
-test:
-  stage: test
+main-test-pytest:
+  stage: main-testing
   <<: *matrix
-  variables:
-    <<: *container_vars
+  image: "${CONTAINER_NAME}"
   needs:
     - build-containers
+  variables:
+    <<: *container_vars
   tags:
     - cpu
+  before_script: *pre_install
   script:
     - make install-dev
-    - pytest tests/
-    
+    - python -m pytest tests/ --cov=ffits --cov-report term --cov-report xml:coverage.xml --cov-report html:htmlcov
+  # GitLab reads the TOTAL percentage from the job log for the coverage badge
+  coverage: '/(?i)total.*? (100(?:\.0+)?%|[1-9]?\d(?:\.\d+)?%)$/'
+  artifacts:
+    paths:
+      - htmlcov/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+
 # ---------------------------------------------------------------------------
-# Docs stage: build with Sphinx, deploy to GitLab Pages on default branch
+# Documentation: build with Sphinx (warnings are errors) on every branch
 # ---------------------------------------------------------------------------
-docs-build:
-  stage: docs-build
-  image: python:3.12-slim
-  needs: []
+documentation-build:
+  stage: documentation-build
+  image: "${CONTAINER_NAME}"
+  needs:
+    - build-containers
+  variables:
+    <<: *container_vars
+    OS: "rl10"
+    COMPILER: "gnu"
+    PYTHON: "python3.13"
   tags:
-    - docker
+    - cpu
+  before_script: *pre_install
   script:
-    - pip install -r requirements-dev.txt
-    - pip install sphinx myst-parser sphinx-rtd-theme
-    - pip install .
-    - sphinx-build -b html docs docs/_build
+    # The Fortran extension is mocked in docs/source/conf.py, so only the
+    # Python requirements are needed, no compilation.
+    - python -m pip install -r requirements-dev.txt
+    - python -m sphinx -W --keep-going -b html docs/source docs/_build
   artifacts:
     paths:
       - docs/_build
 
+# ---------------------------------------------------------------------------
+# Deploy: publish the docs to GitLab Pages (default branch only).
+# The job must be named "pages" for GitLab Pages to pick it up.
+# ---------------------------------------------------------------------------
 pages:
-  stage: docs-deploy
+  stage: documentation-deploy
   needs:
-    - docs-build
+    - job: documentation-build
+      artifacts: true
   tags:
     - shell
   script:

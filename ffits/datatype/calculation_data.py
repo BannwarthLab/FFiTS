@@ -373,7 +373,7 @@ class CalculationData:
             raise FileNotFoundError(
                 f"No Hessian calculation requested, but file {cd.product_path.hessian_filename} not found."
             )
-        if cd.system.multiplicity > 3 or cd.system.multiplicity < 1:
+        if cd.system.multiplicity < 1:
             raise ValueError(
                 f"Multiplicity of {cd.system.multiplicity} is chemically unreasonable on this theory level."
             )

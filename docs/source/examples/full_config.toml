@@ -1,0 +1,67 @@
+# Every keyword with its default value.
+# Checked against the code by tests/unit_tests/test_setup/test_docs_examples.py.
+
+[system]
+charge = 0
+multiplicity = 1
+xtb_path = "xtb"
+use_gxtb = false
+# xtb_input_name = "xcontrol"   # default: not set
+# xtb_alpb_solvent = "water"    # default: not set
+
+[reactant.path]
+wbo_filename = "wbo1"
+hessian_filename = "struc1.hess"
+ff_filename = "ff1.csv"
+
+[reactant.calculation]
+geometry_optimization = false
+wbo_calc = true
+hessian_calc = true
+bo_treshold = 0.0
+only_proper_dihedrals = false
+ff_parameterization = true
+test_parameterization = false
+ff_parameter_repulsion = 0.002
+ff_parameterization_maxiteration = 1000
+ff_parameterization_stepsize = 0.15
+ff_parameterization_threshold = 0.0005
+ff_parameterization_constant_repulsion = true
+
+[product.path]
+wbo_filename = "wbo2"
+hessian_filename = "struc2.hess"
+ff_filename = "ff2.csv"
+
+[product.calculation]
+geometry_optimization = false
+wbo_calc = true
+hessian_calc = true
+bo_treshold = 0.0
+only_proper_dihedrals = false
+ff_parameterization = true
+test_parameterization = false
+ff_parameter_repulsion = 0.002
+ff_parameterization_maxiteration = 1000
+ff_parameterization_stepsize = 0.15
+ff_parameterization_threshold = 0.0005
+ff_parameterization_constant_repulsion = true
+
+[ts_guess.path]
+ff_filename = "tsff.csv"
+
+[ts_guess.calculation]
+factor_reactant = 0.5
+factor_product = 0.5
+optimizer = "molbar-optimizer"
+hydrogen_covalent_radius = true
+perform_two_optimizations = true
+start_structure = ""
+scale_one_sided_bonds = false
+molbar_optimizer_e_tol = 1e-4
+molbar_optimizer_x_tol = 1e-2
+molbar_optimizer_max_micro_steps = 1
+energy_threshold_two_optimizations = 0.15
+
+[postprocessing]
+relaxation = "None"

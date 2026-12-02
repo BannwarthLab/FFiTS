@@ -1,0 +1,7 @@
+# Bond order threshold for pairs with at least one atom of the third period
+# or higher (e.g. metal-ligand bonds). Pairs of two H-Ne atoms always use 0.3.
+[reactant.calculation]
+bo_treshold = 0.2
+
+[product.calculation]
+bo_treshold = 0.2
