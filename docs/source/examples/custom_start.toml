@@ -1,0 +1,4 @@
+# One TS optimization, started from a hand-made geometry
+# (same atoms in the same order as the reactant).
+[ts_guess.calculation]
+start_structure = "my_start.xyz"

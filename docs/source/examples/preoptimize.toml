@@ -1,0 +1,7 @@
+# Input structures from another method (e.g. DFT): pre-optimize them with
+# GFN2-xTB first, so the Hessians are taken at xtb minima.
+[reactant.calculation]
+geometry_optimization = true
+
+[product.calculation]
+geometry_optimization = true

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- **Documentation** is now a Sphinx site in `docs/source/` (build with `make docs`) with pages on installation, run modes, examples, configuration, output files, theory and the Python API. The README is shortened to an overview. The example configs of the docs are checked by a unit test.
+- **CI** builds the docs with `sphinx-build -W` in the test container on every branch and deploys them to GitLab Pages from the default branch. The test job reports coverage.
+
 ## [0.9.3] - 2026-11-16
 
 ### Added

@@ -1,26 +1,41 @@
 # Configuration file for the Sphinx documentation builder.
+#
+# Build locally with
+#     make docs
+# or
+#     sphinx-build -W --keep-going -b html docs/source docs/_build
 
-import os
 import sys
+import tomllib
+from pathlib import Path
 
-# Make the package importable so autodoc can find it
-sys.path.insert(0, os.path.abspath(".."))
+ROOT = Path(__file__).resolve().parents[2]
+
+# Make the package importable so autodoc can find it without installing it
+sys.path.insert(0, str(ROOT))
+
+# Version is taken from pyproject.toml, so it never has to be bumped here
+with open(ROOT / "pyproject.toml", "rb") as f:
+    release = tomllib.load(f)["project"]["version"]
+version = release
 
 project = "FFiTS"
 copyright = "2026, Daria Babushkina"
 author = "Daria Babushkina"
-release = "0.9.3"
 
 extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",  # Google/NumPy-style docstrings
     "sphinx.ext.viewcode",  # links to highlighted source
     "sphinx.ext.autosummary",  # generates per-module summary tables
-    "myst_parser",  # lets Sphinx read Markdown (for the README)
+    "sphinx.ext.mathjax",  # renders the math in the theory page
+    "myst_parser",  # lets Sphinx read Markdown
 ]
 
 # Auto-generate stub pages for autosummary directives
 autosummary_generate = True
+
+# The compiled Fortran extension is not needed (and usually not built) for docs
 autodoc_mock_imports = [
     "ffits.forcefield.fortran.fortran_forcefield",
 ]
@@ -38,28 +53,27 @@ autodoc_default_options = {
 # Show type hints in the description body rather than cluttering the signature
 autodoc_typehints = "description"
 
-# Some functions default to constructing a full object (e.g.
-# `calcdata: CalculationData = CalculationData.from_default()`) or a
-# function reference (e.g. `optimizer: Callable = anc_optimizer`).
-# Without this, autodoc evaluates those defaults and renders their full
-# repr() in the signature (a huge wall of nested dataclass fields, or
-# `<function anc_optimizer at 0x...>`). This makes autodoc show the
-# literal source expression instead, e.g. `CalculationData.from_default()`
-# and `anc_optimizer`.
+# Show default arguments as written in the source (e.g.
+# ``CalculationData.from_default()`` or ``anc_optimizer``) instead of the
+# repr() of the evaluated object.
 autodoc_preserve_defaults = True
 
-# MyST: enable dollar-math so the LaTeX in the README ($$...$$) renders
+# The dataclasses document their fields in an "Attributes:" docstring section
+# and autodoc also documents the fields themselves (undoc-members). Rendering
+# the docstring section as an :ivar: field list avoids describing every field
+# twice ("duplicate object description" warnings, fatal with -W).
+napoleon_use_ivar = True
+
+# MyST: $...$ / $$...$$ math, ::: fences for admonitions, and
+# GitHub-style heading anchors for in-page links
 myst_enable_extensions = [
     "dollarmath",
+    "amsmath",
     "colon_fence",
+    "deflist",
 ]
-
-# README.md links to its own sections with GitHub-style anchors, e.g.
-# [Configuration File](#configuration-file). Auto-generate matching
-# heading anchors so those in-page links resolve here too.
 myst_heading_anchors = 3
 
-# Treat both .rst and .md files as documentation sources
 source_suffix = {
     ".rst": "restructuredtext",
     ".md": "markdown",
@@ -70,10 +84,9 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
-
-# README.md (included on the docs landing page, see index.md) references
-# logo.png with a plain relative HTML <img> tag, so unlike a Markdown
-# image it won't get its path rewritten or copied automatically by
-# Sphinx/MyST. Copy it into the build root verbatim so that reference
-# keeps resolving.
-html_extra_path = ["../logo.png"]
+html_logo = str(ROOT / "logo.png")
+html_title = f"FFiTS {release}"
+html_theme_options = {
+    "navigation_depth": 3,
+    "collapse_navigation": False,
+}

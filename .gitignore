@@ -27,3 +27,7 @@ ffits/forcefield/fortran/build_info.txt
 *~
 .DS_Store
 .vscode/settings.json
+
+# Sphinx documentation
+docs/_build/
+docs/source/_autosummary/

@@ -1,0 +1,19 @@
+# Second run in the directory of a finished TS guess run:
+# read WBOs, Hessians and fitted FFs instead of recomputing them,
+# and shift the TS force field towards the product.
+[reactant.calculation]
+wbo_calc = false             # read wbo1
+hessian_calc = false         # read struc1.hess
+ff_parameterization = false  # read ff1.csv
+
+[product.calculation]
+wbo_calc = false             # read wbo2
+hessian_calc = false         # read struc2.hess
+ff_parameterization = false  # read ff2.csv
+
+[ts_guess.path]
+ff_filename = "tsff_r40_p60.csv"  # keep tsff.csv of the first run
+
+[ts_guess.calculation]
+factor_reactant = 0.4
+factor_product = 0.6
